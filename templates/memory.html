@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}Memory Match - Corporate Game Center{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <h2>Memory Match</h2>
+    
+    <!-- Level Selection for Memory Game -->
+    <div id="level-selection" class="menu-section">
+        <h3>Select Difficulty Level</h3>
+        <div class="level-selector">
+            <button class="level-btn active" data-level="easy">Easy</button>
+            <button class="level-btn" data-level="medium">Medium</button>
+            <button class="level-btn" data-level="hard">Hard</button>
+        </div>
+    </div>
+    
+    <!-- Game Display Area -->
+    <div id="game-display">
+        <h3>Match pairs of cards to win!</h3>
+        <div class="memory-grid"></div>
+        <button id="start-btn">Start Game</button>
+        <div class="moves-counter">Moves: <span id="moves">0</span></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Memory Match Game Logic
+class MemoryGame {
+    constructor() {
+        this.grid = document.querySelector('.memory-grid');
+        this.startBtn = document.getElementById('start-btn');
+        this.movesDisplay = document.getElementById('moves');
+        this.cards = [];
+        this.flippedCards = [];
+        this.matchedPairs = 0;
+        this.totalPairs = 6; // Will change based on difficulty
+        this.gameActive = false;
+        this.moves = 0;
+        
+        this.symbols = ['🍎', '🍌', '🍒', '🍇', '🍊', '🍓', '🍑', '🥝', '🥥', '🥭', '🍍', '🍋'];
+        
+        this.levelSettings = {
+            easy: { pairs: 6 },
+            medium: { pairs: 8 },
+            hard: { pairs: 12 }
+        };
+        
+        this.currentLevel = 'easy';
+        
+        this.init();
+    }
+    
+    init() {
+        this.startBtn.addEventListener('click', () => {
+            this.startGame();
+        });
+        
+        // Level selection
+        const levelButtons = document.querySelectorAll('.level-btn');
+        levelButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                levelButtons.forEach(btn => btn.classList.remove('active'));
+                e.target.classList.add('active');
+                this.currentLevel = e.target.getAttribute('data-level');
+            });
+        });
+    }
+    
+    startGame() {
+        this.resetGame();
+        this.updateLevelSettings();
+        this.createBoard();
+        this.startBtn.textContent = 'Restart Game';
+    }
+    
+    resetGame() {
+        this.flippedCards = [];
+        this.matchedPairs = 0;
+        this.gameActive = true;
+        this.moves = 0;
+        this.movesDisplay.textContent = this.moves;
+        this.grid.innerHTML = '';
+    }
+    
+    updateLevelSettings() {
+        this.totalPairs = this.levelSettings[this.currentLevel].pairs;
+    }
+    
+    createBoard() {
+        // Create pairs of symbols based on difficulty level
+        const symbolsNeeded = this.totalPairs;
+        let gameSymbols = this.symbols.slice(0, symbolsNeeded);
+        gameSymbols = [...gameSymbols, ...gameSymbols]; // Create pairs
+        
+        // Shuffle the symbols
+        gameSymbols = this.shuffleArray(gameSymbols);
+        
+        // Create card elements
+        this.grid.style.gridTemplateColumns = `repeat(${Math.ceil(Math.sqrt(gameSymbols.length))}, 1fr)`;
+        
+        gameSymbols.forEach((symbol, index) => {
+            const card = document.createElement('div');
+            card.className = 'memory-card';
+            card.dataset.index = index;
+            card.dataset.symbol = symbol;
+            card.textContent = '?';
+            
+            card.addEventListener('click', (e) => {
+                if (!this.gameActive) return;
+                this.flipCard(e.target);
+            });
+            
+            this.grid.appendChild(card);
+        });
+    }
+    
+    shuffleArray(array) {
+        const newArray = [...array];
+        for (let i = newArray.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+        }
+        return newArray;
+    }
+    
+    flipCard(card) {
+        if (card.classList.contains('flipped') || card.classList.contains('matched')) {
+            return;
+        }
+        
+        if (this.flippedCards.length === 2) {
+            return; // Wait for the pair to be processed
+        }
+        
+        // Flip the card
+        card.textContent = card.dataset.symbol;
+        card.classList.add('flipped');
+        this.flippedCards.push(card);
+        
+        if (this.flippedCards.length === 2) {
+            this.moves++;
+            this.movesDisplay.textContent = this.moves;
+            this.checkMatch();
+        }
+    }
+    
+    async checkMatch() {
+        const [firstCard, secondCard] = this.flippedCards;
+        
+        if (firstCard.dataset.symbol === secondCard.dataset.symbol) {
+            // Match found
+            firstCard.classList.add('matched');
+            secondCard.classList.add('matched');
+            this.matchedPairs++;
+            
+            this.flippedCards = [];
+            
+            // Check for win
+            if (this.matchedPairs === this.totalPairs) {
+                this.gameActive = false;
+                
+                // Submit score to backend (fewer moves is better)
+                try {
+                    await fetch('/api/submit_score', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            game: 'memory',
+                            score: this.moves, // Lower moves = higher score
+                            player_name: 'Player'
+                        })
+                    });
+                } catch (error) {
+                    console.error('Error submitting score:', error);
+                }
+                
+                setTimeout(() => {
+                    alert(`Congratulations! You matched all pairs in ${this.moves} moves!`);
+                }, 500);
+            }
+        } else {
+            // Not a match, flip back after delay
+            this.gameActive = false;
+            setTimeout(() => {
+                firstCard.classList.remove('flipped');
+                secondCard.classList.remove('flipped');
+                firstCard.textContent = '?';
+                secondCard.textContent = '?';
+                this.flippedCards = [];
+                this.gameActive = true;
+            }, 1000);
+        }
+    }
+}
+
+// Initialize the game when the page loads
+document.addEventListener('DOMContentLoaded', () => {
+    new MemoryGame();
+});
+</script>
+{% endblock %}

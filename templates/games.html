@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Corporate Game Center - Games{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <h2>Select a Game</h2>
+    
+    <div class="games-grid">
+        <div class="game-card" onclick="location.href='/game/whackamole'">
+            <div class="game-icon">🐹</div>
+            <h3>Whack-a-Mole</h3>
+            <p>Test your reflexes by hitting moles as they pop up from holes</p>
+            <div class="game-difficulty">
+                <span class="difficulty easy">Easy</span>
+                <span class="difficulty medium">Medium</span>
+                <span class="difficulty hard">Hard</span>
+            </div>
+        </div>
+        
+        <div class="game-card" onclick="location.href='/game/memory'">
+            <div class="game-icon">🧠</div>
+            <h3>Memory Match</h3>
+            <p>Match pairs of cards to improve your concentration</p>
+            <div class="game-difficulty">
+                <span class="difficulty easy">Easy</span>
+                <span class="difficulty medium">Medium</span>
+                <span class="difficulty hard">Hard</span>
+            </div>
+        </div>
+        
+        <div class="game-card" onclick="location.href='/game/reaction'">
+            <div class="game-icon">⚡</div>
+            <h3>Reaction Time</h3>
+            <p>Measure how quickly you can respond to visual stimuli</p>
+            <div class="game-difficulty">
+                <span class="difficulty easy">Easy</span>
+                <span class="difficulty medium">Medium</span>
+                <span class="difficulty hard">Hard</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

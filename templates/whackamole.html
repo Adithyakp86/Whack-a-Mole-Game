@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Whack-a-Mole - Corporate Game Center{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <h2>Whack-a-Mole</h2>
+    
+    <!-- Level Selection for Whack-a-Mole -->
+    <div id="level-selection" class="menu-section">
+        <h3>Select Difficulty Level</h3>
+        <div class="level-selector">
+            <button class="level-btn active" data-level="easy">Easy</button>
+            <button class="level-btn" data-level="medium">Medium</button>
+            <button class="level-btn" data-level="hard">Hard</button>
+        </div>
+    </div>
+    
+    <!-- Game Display Area -->
+    <div id="game-display">
+        <div class="score-board">
+            <div class="score">Score: <span id="score">0</span></div>
+            <div class="timer">Time: <span id="time">45</span>s</div>
+        </div>
+        <div class="game-board">
+            <div class="hole hole1">
+                <div class="mole"></div>
+            </div>
+            <div class="hole hole2">
+                <div class="mole"></div>
+            </div>
+            <div class="hole hole3">
+                <div class="mole"></div>
+            </div>
+            <div class="hole hole4">
+                <div class="mole"></div>
+            </div>
+            <div class="hole hole5">
+                <div class="mole"></div>
+            </div>
+            <div class="hole hole6">
+                <div class="mole"></div>
+            </div>
+            <div class="hole hole7">
+                <div class="mole"></div>
+            </div>
+            <div class="hole hole8">
+                <div class="mole"></div>
+            </div>
+            <div class="hole hole9">
+                <div class="mole"></div>
+            </div>
+        </div>
+        <button id="start-btn">Start Game</button>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Whack-a-Mole Game Logic
+class WhackAMoleGame {
+    constructor() {
+        this.holes = document.querySelectorAll('.hole');
+        this.scoreDisplay = document.getElementById('score');
+        this.timeDisplay = document.getElementById('time');
+        this.startBtn = document.getElementById('start-btn');
+        this.moles = document.querySelectorAll('.mole');
+        
+        this.score = 0;
+        this.timeLeft = 45;
+        this.gameActive = false;
+        this.timer = null;
+        this.moleTimer = null;
+        this.levelSettings = {
+            easy: { time: 45, speed: { min: 1000, max: 2000 } },   // 45s, moles appear slower
+            medium: { time: 30, speed: { min: 700, max: 1500 } },  // 30s, medium speed
+            hard: { time: 20, speed: { min: 400, max: 1000 } }     // 20s, fast moles
+        };
+        this.currentLevel = 'easy';
+        
+        this.init();
+    }
+    
+    init() {
+        this.startBtn.addEventListener('click', () => {
+            if (!this.gameActive) {
+                this.startGame();
+            }
+        });
+        
+        // Level selection
+        const levelButtons = document.querySelectorAll('.level-btn');
+        levelButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                levelButtons.forEach(btn => btn.classList.remove('active'));
+                e.target.classList.add('active');
+                this.currentLevel = e.target.getAttribute('data-level');
+            });
+        });
+    }
+    
+    getRandomTime(min, max) {
+        return Math.round(Math.random() * (max - min)) + min;
+    }
+    
+    popUpMole() {
+        // Hide all moles first
+        this.moles.forEach(mole => mole.classList.remove('up'));
+        
+        // Pick a random hole
+        const randomHole = this.holes[Math.floor(Math.random() * this.holes.length)];
+        
+        // Get the mole inside that hole
+        const mole = randomHole.querySelector('.mole');
+        
+        // Show the mole
+        mole.classList.add('up');
+        
+        // Calculate time based on level
+        const settings = this.levelSettings[this.currentLevel];
+        const moleVisibleTime = this.getRandomTime(600, 1000); // Consistent visibility time
+        
+        // Set timeout to hide the mole
+        setTimeout(() => {
+            if(this.gameActive) {
+                mole.classList.remove('up');
+            }
+        }, moleVisibleTime);
+    }
+    
+    moveMoles() {
+        if(!this.gameActive) return;
+        
+        // Get timing based on level
+        const settings = this.levelSettings[this.currentLevel];
+        const time = this.getRandomTime(settings.speed.min, settings.speed.max);
+        
+        this.popUpMole();
+        this.moleTimer = setTimeout(() => this.moveMoles(), time);
+    }
+    
+    whackMole(e) {
+        if(!this.gameActive) return;
+        
+        // Check if the clicked element is a mole
+        if(e.target.classList.contains('mole')) {
+            // Increase score
+            this.score++;
+            this.scoreDisplay.textContent = this.score;
+            
+            // Remove the mole immediately
+            e.target.classList.remove('up');
+            
+            // Add visual feedback
+            e.target.style.backgroundColor = '#ff9800';
+            setTimeout(() => {
+                if(e.target) {
+                    e.target.style.backgroundColor = '';
+                }
+            }, 200);
+        }
+    }
+    
+    startGame() {
+        if(this.gameActive) return;
+        
+        // Reset game state
+        this.score = 0;
+        const settings = this.levelSettings[this.currentLevel];
+        this.timeLeft = settings.time;
+        this.scoreDisplay.textContent = this.score;
+        this.timeDisplay.textContent = this.timeLeft;
+        
+        this.gameActive = true;
+        this.startBtn.disabled = true;
+        this.startBtn.textContent = 'Game In Progress...';
+        
+        // Add event listeners to holes
+        this.holes.forEach(hole => {
+            hole.addEventListener('click', (e) => this.whackMole(e));
+        });
+        
+        // Start the timer
+        this.timer = setInterval(() => {
+            this.timeLeft--;
+            this.timeDisplay.textContent = this.timeLeft;
+            
+            if(this.timeLeft <= 0) {
+                this.endGame();
+            }
+        }, 1000);
+        
+        // Start moving moles
+        this.moveMoles();
+    }
+    
+    async endGame() {
+        this.gameActive = false;
+        
+        // Clear timers
+        clearInterval(this.timer);
+        clearTimeout(this.moleTimer);
+        
+        // Remove event listeners
+        this.holes.forEach(hole => {
+            hole.removeEventListener('click', (e) => this.whackMole(e));
+        });
+        
+        // Hide all moles
+        this.moles.forEach(mole => mole.classList.remove('up'));
+        
+        // Update button
+        this.startBtn.disabled = false;
+        this.startBtn.textContent = 'Play Again';
+        
+        // Submit score to backend
+        try {
+            await fetch('/api/submit_score', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    game: 'whackamole',
+                    score: this.score,
+                    player_name: 'Player'
+                })
+            });
+        } catch (error) {
+            console.error('Error submitting score:', error);
+        }
+        
+        // Show final score
+        alert(`Game Over! Your final score is: ${this.score}`);
+    }
+}
+
+// Initialize the game when the page loads
+document.addEventListener('DOMContentLoaded', () => {
+    new WhackAMoleGame();
+});
+</script>
+{% endblock %}

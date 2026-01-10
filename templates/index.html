@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Corporate Game Center - Home{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <h2>Welcome to Corporate Game Center</h2>
+    <p>Challenge yourself with our premium collection of brain-teasing games designed for corporate environments.</p>
+    
+    <div class="home-features">
+        <div class="feature-card">
+            <h3>🎯 Skill Challenges</h3>
+            <p>Test your reflexes and cognitive abilities with our diverse game selection.</p>
+        </div>
+        <div class="feature-card">
+            <h3>🏆 Leaderboards</h3>
+            <p>Compete with colleagues and track your progress on our global leaderboards.</p>
+        </div>
+        <div class="feature-card">
+            <h3>📊 Analytics</h3>
+            <p>Monitor your performance trends and improvement over time.</p>
+        </div>
+    </div>
+    
+    <div class="cta-section">
+        <a href="{{ url_for('games') }}" class="cta-button">Explore Games</a>
+    </div>
+</div>
+{% endblock %}

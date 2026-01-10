@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Reaction Time - Corporate Game Center{% endblock %}
+
+{% block content %}
+<div class="game-container">
+    <h2>Reaction Time</h2>
+    
+    <!-- Level Selection for Reaction Game -->
+    <div id="level-selection" class="menu-section">
+        <h3>Select Difficulty Level</h3>
+        <div class="level-selector">
+            <button class="level-btn active" data-level="easy">Easy</button>
+            <button class="level-btn" data-level="medium">Medium</button>
+            <button class="level-btn" data-level="hard">Hard</button>
+        </div>
+    </div>
+    
+    <!-- Game Display Area -->
+    <div id="game-display">
+        <h3>Click when the screen turns green!</h3>
+        <div class="reaction-box" id="reaction-box">Click START and wait for green</div>
+        <button id="start-btn">Start Game</button>
+        <div class="result" id="reaction-result"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Reaction Time Game Logic
+class ReactionGame {
+    constructor() {
+        this.box = document.getElementById('reaction-box');
+        this.startBtn = document.getElementById('start-btn');
+        this.resultDisplay = document.getElementById('reaction-result');
+        this.startTime = 0;
+        this.endTime = 0;
+        this.isWaiting = false;
+        this.isReady = false;
+        
+        this.levelSettings = {
+            easy: { min_wait: 1000, max_wait: 3000 },
+            medium: { min_wait: 500, max_wait: 2500 },
+            hard: { min_wait: 200, max_wait: 1500 }
+        };
+        
+        this.currentLevel = 'easy';
+        
+        this.init();
+    }
+    
+    init() {
+        this.startBtn.addEventListener('click', () => {
+            this.startGame();
+        });
+        
+        this.box.addEventListener('click', () => {
+            if (this.isReady) {
+                this.calculateReactionTime();
+            } else if (this.isWaiting) {
+                // Clicked too early
+                this.box.textContent = 'Too Early! Wait for green.';
+                this.box.className = 'reaction-box fail';
+                setTimeout(() => {
+                    this.box.textContent = 'Click START and wait for green';
+                    this.box.className = 'reaction-box';
+                    this.isWaiting = false;
+                }, 1500);
+            }
+        });
+        
+        // Level selection
+        const levelButtons = document.querySelectorAll('.level-btn');
+        levelButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                levelButtons.forEach(btn => btn.classList.remove('active'));
+                e.target.classList.add('active');
+                this.currentLevel = e.target.getAttribute('data-level');
+            });
+        });
+    }
+    
+    startGame() {
+        this.isWaiting = true;
+        this.isReady = false;
+        this.box.textContent = 'Wait for green...';
+        this.box.className = 'reaction-box';
+        this.resultDisplay.textContent = '';
+        
+        // Get timing based on level
+        const settings = this.levelSettings[this.currentLevel];
+        const minWait = settings.min_wait;
+        const maxWait = settings.max_wait;
+        
+        // Random delay before turning green
+        const delay = Math.random() * (maxWait - minWait) + minWait;
+        
+        setTimeout(() => {
+            if (this.isWaiting) {
+                this.makeReady();
+            }
+        }, delay);
+    }
+    
+    makeReady() {
+        this.isReady = true;
+        this.isWaiting = false;
+        this.box.textContent = 'CLICK NOW!';
+        this.box.className = 'reaction-box ready';
+        this.startTime = Date.now();
+    }
+    
+    async calculateReactionTime() {
+        this.endTime = Date.now();
+        const reactionTime = this.endTime - this.startTime;
+        
+        this.box.textContent = `Reaction: ${reactionTime}ms`;
+        this.box.className = 'reaction-box success';
+        this.resultDisplay.textContent = `Your reaction time: ${reactionTime} milliseconds`;
+        
+        // Submit score to backend (lower reaction time = higher score)
+        try {
+            await fetch('/api/submit_score', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    game: 'reaction',
+                    score: reactionTime, // Lower reaction time is better
+                    player_name: 'Player'
+                })
+            });
+        } catch (error) {
+            console.error('Error submitting score:', error);
+        }
+        
+        // Reset after showing result
+        setTimeout(() => {
+            this.box.textContent = 'Click START and wait for green';
+            this.box.className = 'reaction-box';
+            this.isReady = false;
+        }, 3000);
+    }
+}
+
+// Initialize the game when the page loads
+document.addEventListener('DOMContentLoaded', () => {
+    new ReactionGame();
+});
+</script>
+{% endblock %}
